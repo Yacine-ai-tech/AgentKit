@@ -5,7 +5,7 @@
 [![AgentKit MCP server – quality score on Glama](https://glama.ai/mcp/servers/Yacine-ai-tech/AgentKit/badges/score.svg)](https://glama.ai/mcp/servers/Yacine-ai-tech/AgentKit)
 [![Live App](https://img.shields.io/badge/Live_App-agentkit-0070f3?style=flat)](https://agentkit.ysiddo-ai-projects.app?utm_source=github&utm_medium=referral)
 [![Research](https://img.shields.io/badge/Research-Capability_Policy-8a2be2?style=flat)](https://agentkit.ysiddo-ai-projects.app/research)
-[![Benchmarks](https://img.shields.io/badge/Benchmarks-14%2F14_Guardrails-green?style=flat)](https://agentkit.ysiddo-ai-projects.app/benchmark)
+[![Benchmarks](https://img.shields.io/badge/Benchmarks-16%2F16_Guardrails-green?style=flat)](https://agentkit.ysiddo-ai-projects.app/benchmark)
 [![Guide](https://img.shields.io/badge/Docs-User_Guide-blue?style=flat)](https://agentkit.ysiddo-ai-projects.app/guide)
 
 An MCP server where **tools are declarative, effects are typed, and every action is
@@ -31,6 +31,48 @@ Three things distinguish it from a typical MCP server:
 
 The bundled business-intelligence tools below are the **reference pack**. They show the
 mechanics end to end; they are not the limit of what the server can serve.
+
+## Architecture
+
+The call funnel, policy model, tool packs and design decisions are described in
+[`ARCHITECTURE.md`](ARCHITECTURE.md), with an interactive version in the dashboard. The REST
+facade (`/api/...`) exposes the same tools, policy, audit and routing views over HTTP for the
+dashboard and ordinary callers. Every configuration variable is described in
+[`.env.example`](.env.example).
+
+```
+        Claude Desktop / Cursor / LangGraph
+                      │
+                      ▼ MCP (stdio or SSE)
+              ┌────────────────────────┐
+              │ policy engine + audit  │
+              └────────────┬───────────┘
+                           ▼
+              ┌────────────────────────┐
+              │     mcp_server.py      │
+              │  6 core tools (read)   │
+              │  + N pack tools        │
+              │    (read/write/        │
+              │     destructive)       │
+              │ 10 resources, 1 prompt │
+              └────────────┬───────────┘
+                            │
+        ┌───────────────────┼──────────────────┐
+        ▼                   ▼                  ▼
+   pg_store            insights          forecasting
+   (KPIs, real         (health,          (scikit-learn
+   domains + write-    anomalies)        LinearRegression
+   back annotations)                     + Monte Carlo CI)
+```
+
+## Quick Start
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt      # server only; demos and research scripts: requirements-demos.txt
+cp .env.example .env  # fill in keys + POSTGRES_URL
+python mcp_server.py
+```
 
 ## What It Does
 
@@ -75,15 +117,6 @@ For an MCP client, `uvx` can run the published package without a checkout:
 
 ```json
 { "mcpServers": { "agentkit": { "command": "uvx", "args": ["agentkit-mcp"] } } }
-```
-
-## Quick Start
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt      # server only; demos and research scripts: requirements-demos.txt
-cp .env.example .env  # fill in keys + POSTGRES_URL
-python mcp_server.py
 ```
 
 ## Claude Desktop Setup
@@ -144,35 +177,6 @@ result = analyze("What drove gross margin in Q1?")
 print(result["report"])
 ```
 
-## Architecture
-
-The call funnel, policy model, tool packs and design decisions are described in
-[`ARCHITECTURE.md`](ARCHITECTURE.md), with an interactive version in the dashboard. The REST
-facade (`/api/...`) exposes the same tools, policy, audit and routing views over HTTP for the
-dashboard and ordinary callers. Every configuration variable is described in
-[`.env.example`](.env.example).
-
-```
-        Claude Desktop / Cursor / LangGraph
-                      │
-                      ▼ MCP
-              ┌────────────────────────┐
-              │     mcp_server.py      │
-              │  6 core tools (read)   │
-              │  + N pack tools        │
-              │    (read/write/        │
-              │     destructive)       │
-              │ 10 resources, 1 prompt │
-              └────────────┬───────────┘
-                            │
-        ┌───────────────────┼──────────────────┐
-        ▼                   ▼                  ▼
-   pg_store            insights          forecasting
-   (KPIs, real         (health,          (scikit-learn
-   domains + write-    anomalies)        LinearRegression
-   back annotations)                     + Monte Carlo CI)
-```
-
 ## Design notes
 
 - **One server, two transports.** The same tool set is served over stdio (local clients) and SSE (network).
@@ -205,6 +209,16 @@ Automated client verification:
 ```bash
 python3 tests/test_mcp_client.py
 ```
+
+## Limitations
+
+- Scopes are process-wide, not per caller identity; multi-tenant deployments need a gateway per
+  trust boundary.
+- There is no output-content filtering and no prompt-injection detection: the guardrails bound what
+  an injection can cause.
+- The approval token is a simple shared secret held by a human.
+
+Details: [RESEARCH.md](RESEARCH.md).
 
 ## Support the project
 
