@@ -8,29 +8,7 @@
 [![Benchmarks](https://img.shields.io/badge/Benchmarks-16%2F16_Guardrails-green?style=flat)](https://agentkit.ysiddo-ai-projects.app/benchmark)
 [![Guide](https://img.shields.io/badge/Docs-User_Guide-blue?style=flat)](https://agentkit.ysiddo-ai-projects.app/guide)
 
-An MCP server where **tools are declarative, effects are typed, and every action is
-policy-gated and audited**. It works with any MCP client (Claude Desktop, Cursor,
-LangGraph, Claude Agent SDK, CrewAI).
-
-**Live Application:** [agentkit.ysiddo-ai-projects.app](https://agentkit.ysiddo-ai-projects.app).
-- **Research Background:** [`RESEARCH.md`](RESEARCH.md) / [Online Research Documentation](https://agentkit.ysiddo-ai-projects.app/research)
-- **Empirical Benchmarks:** [`BENCHMARK.md`](BENCHMARK.md) / [Online Benchmark Dashboard](https://agentkit.ysiddo-ai-projects.app/benchmark)
-- **User Guide:** [Online User Guide](https://agentkit.ysiddo-ai-projects.app/guide)
-- **Self-Hosting Guide:** [`SELF_HOSTING.md`](SELF_HOSTING.md)
-
-Three things distinguish it from a typical MCP server:
-
-- **Declarative tools.** Define tools in YAML over your own Postgres or HTTP API, with no
-  Python and no fork. ([docs/REUSE.md](docs/REUSE.md))
-- **Typed effects.** Each tool declares an effect (`read`, `write` or `destructive`), and
-  tools that mutate data do mutate it.
-- **Guardrails that do not depend on the prompt.** Writes are off by default, destructive
-  actions need a human-held approval token the model never sees, every mutating tool
-  supports dry-run, and every call (allowed and denied) is audited.
-  ([SECURITY.md](SECURITY.md#capability-guardrails))
-
-The bundled business-intelligence tools below are the **reference pack**. They show the
-mechanics end to end; they are not the limit of what the server can serve.
+An MCP server where every tool declares a read, write or destructive effect. Policy and allow/deny audit are enforced at the protocol boundary, not in the prompt.
 
 ## Architecture
 
@@ -65,7 +43,57 @@ dashboard and ordinary callers. Every configuration variable is described in
    back annotations)                     + Monte Carlo CI)
 ```
 
-## Quick Start
+## Verified results
+
+| Measure | Result |
+|---|---|
+| Adversarial guardrail tests (offline, deterministic) | 16/16 |
+| Live tool selection and execution | 12/12 |
+| LangGraph scenarios, 10 KPI domains | 43/43 |
+| DSPy BootstrapFewShot, 30 held-out examples | 0.6800 → 0.7067 |
+
+Method and data: [BENCHMARK.md](BENCHMARK.md) · [RESEARCH.md](RESEARCH.md)
+
+## Quickstart
+
+```bash
+git clone https://github.com/Yacine-ai-tech/AgentKit.git && cd AgentKit
+pip install -r requirements.txt && cp .env.example .env    # set POSTGRES_URL
+MCP_TRANSPORT=stdio python mcp_server.py
+```
+
+> **Honest limitations and trade-offs**
+> - Scopes are process-wide, not per caller.
+> - No prompt-injection detection or output filtering; the guardrails bound what an injection can do.
+> - The approval token is a shared secret.
+
+## About and links
+
+An MCP server where **tools are declarative, effects are typed, and every action is
+policy-gated and audited**. It works with any MCP client (Claude Desktop, Cursor,
+LangGraph, Claude Agent SDK, CrewAI).
+
+**Live Application:** [agentkit.ysiddo-ai-projects.app](https://agentkit.ysiddo-ai-projects.app).
+- **Research Background:** [`RESEARCH.md`](RESEARCH.md) / [Online Research Documentation](https://agentkit.ysiddo-ai-projects.app/research)
+- **Empirical Benchmarks:** [`BENCHMARK.md`](BENCHMARK.md) / [Online Benchmark Dashboard](https://agentkit.ysiddo-ai-projects.app/benchmark)
+- **User Guide:** [Online User Guide](https://agentkit.ysiddo-ai-projects.app/guide)
+- **Self-Hosting Guide:** [`SELF_HOSTING.md`](SELF_HOSTING.md)
+
+Three things distinguish it from a typical MCP server:
+
+- **Declarative tools.** Define tools in YAML over your own Postgres or HTTP API, with no
+  Python and no fork. ([docs/REUSE.md](docs/REUSE.md))
+- **Typed effects.** Each tool declares an effect (`read`, `write` or `destructive`), and
+  tools that mutate data do mutate it.
+- **Guardrails that do not depend on the prompt.** Writes are off by default, destructive
+  actions need a human-held approval token the model never sees, every mutating tool
+  supports dry-run, and every call (allowed and denied) is audited.
+  ([SECURITY.md](SECURITY.md#capability-guardrails))
+
+The bundled business-intelligence tools below are the **reference pack**. They show the
+mechanics end to end; they are not the limit of what the server can serve.
+
+## Setup details
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -209,16 +237,6 @@ Automated client verification:
 ```bash
 python3 tests/test_mcp_client.py
 ```
-
-## Limitations
-
-- Scopes are process-wide, not per caller identity; multi-tenant deployments need a gateway per
-  trust boundary.
-- There is no output-content filtering and no prompt-injection detection: the guardrails bound what
-  an injection can cause.
-- The approval token is a simple shared secret held by a human.
-
-Details: [RESEARCH.md](RESEARCH.md).
 
 ## Support the project
 
