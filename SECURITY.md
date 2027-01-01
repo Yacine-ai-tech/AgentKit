@@ -41,10 +41,12 @@ this agent actually do?" without auditing source.
    false, so a default install exposed to the internet cannot mutate anything.
 3. **Missing scope** → denied. Tools declare required scopes; callers hold granted ones
    (`AGENTKIT_SCOPES`).
-4. **Approval** → `destructive` tools require an `approval_token` matching
-   `AGENTKIT_APPROVAL_TOKEN`. **The model never holds this token** — a human or
-   supervising system does. The agent proposes; a human authorizes the specific call.
-   If approval is required but no token is configured, the call is denied (fails closed).
+4. **Approval** → `destructive` tools require an approval the model cannot produce. With
+   `AGENTKIT_APPROVAL_PUBLIC_KEY` set, `approval_token` must be a receipt signed by the
+   approver's private key (`agentkit-approve sign`). It covers one tool with one exact set
+   of arguments, expires (5 minutes by default) and is accepted once per server process.
+   Without a public key, the older shared `AGENTKIT_APPROVAL_TOKEN` is compared instead.
+   If neither is configured, the call is denied (fails closed).
 5. **Rate limit** → per-tool, per-window.
 6. **Dry run** → allowed without approval, but the executor simulates instead of
    committing. For SQL, the statement runs inside a transaction that is always rolled
@@ -82,7 +84,7 @@ useful without becoming a data-leak vector.
 ```bash
 AGENTKIT_ALLOW_WRITES=false          # leave off unless you need actions
 AGENTKIT_SCOPES=                     # grant explicitly; "*" only for trusted local use
-AGENTKIT_APPROVAL_TOKEN=<held by a human, never in the agent's context>
+AGENTKIT_APPROVAL_PUBLIC_KEY=<printed by agentkit-approve keygen>
 AGENTKIT_AUDIT_LOG=/var/log/agentkit/audit.jsonl
 MCP_AUTH_TOKEN=<random>              # bearer auth on the SSE endpoint
 REQUIRE_INTERNAL_TOKEN=true          # if a gateway fronts this deployment

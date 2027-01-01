@@ -24,11 +24,13 @@ dependencies = [
     "pandas",
     "numpy",
     "scipy",
-    "scikit-learn"
+    "scikit-learn",
+    "cryptography"
 ]
 
 [project.scripts]
 agentkit-mcp = "agentkit_mcp.mcp_server:main"
+agentkit-approve = "agentkit_mcp.core.receipts:main"
 
 [project.optional-dependencies]
 llm = ["litellm"]
