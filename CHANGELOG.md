@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.19] - 2027-01-01
+
+- Signed, single-use approval receipts (`agentkit-approve`), enabled by `AGENTKIT_APPROVAL_PUBLIC_KEY`.
+
 ## [0.1.18] - 2026-10-14
 ### Changed
 - Policy, audit and session-scoped annotation behaviour as documented in the README and the
