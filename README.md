@@ -117,8 +117,8 @@ python mcp_server.py
 
 **Write and destructive actions.** The `annotations` pack lets an agent record a durable
 note on a metric (`annotate_metric`, effect `write`) and soft-delete one it got wrong
-(`retract_annotation`, effect `destructive`, which requires a human-held
-`AGENTKIT_APPROVAL_TOKEN` the model never sees). Both are off by default
+(`retract_annotation`, effect `destructive`, which requires an approval the model cannot
+produce: a signed, single-use receipt bound to that exact call). Both are off by default
 (`AGENTKIT_ALLOW_WRITES=false`). See [SECURITY.md](SECURITY.md#capability-guardrails)
 and [RESEARCH.md](RESEARCH.md) section 2 for the policy-engine model.
 

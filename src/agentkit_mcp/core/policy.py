@@ -20,8 +20,10 @@ Enforcement rules, in order:
   6. dry_run requested                                -> allowed, but the executor must
                                                          simulate rather than commit
 
-Approval: a destructive tool needs `approval_token` matching AGENTKIT_APPROVAL_TOKEN.
-That token is held by a human//supervising system, never given to the model — so an agent
+Approval: with AGENTKIT_APPROVAL_PUBLIC_KEY set, a destructive tool needs a signed receipt in
+`approval_token`, valid once for that tool and those arguments (see core/receipts.py).
+Without it, the older shared AGENTKIT_APPROVAL_TOKEN is compared instead. Either way the
+secret stays with a human or supervising system, never the model — so an agent
 can *propose* a destructive action and a human authorizes the specific call. This is the
 human-in-the-loop gate, expressed as a capability rather than a UI prompt, which is what
 lets it work identically for Claude Desktop, a REST caller, or an autonomous loop.
@@ -44,6 +46,7 @@ from datetime import datetime, timezone
 from typing import Any, Deque, Dict, List, Optional
 
 from agentkit_mcp.core.logger import get_logger
+from agentkit_mcp.core.receipts import ReceiptVerifier
 
 log = get_logger(__name__)
 
@@ -167,6 +170,7 @@ class PolicyEngine:
         self._max_rate_keys = int(os.getenv("AGENTKIT_RATE_MAX_KEYS", "10000"))
         self._audit: Deque[AuditRecord] = deque(maxlen=audit_capacity)
         self._lock = threading.Lock()
+        self._receipts = ReceiptVerifier()
 
     # ── registration ────────────────────────────────────────────────────────
     def register(self, policy: ToolPolicy) -> ToolPolicy:
@@ -231,7 +235,17 @@ class PolicyEngine:
                     policy=policy,
                 )
 
-        if policy.approval_required and not dry_run:
+        public_key = os.getenv("AGENTKIT_APPROVAL_PUBLIC_KEY", "").strip()
+        if policy.approval_required and not dry_run and public_key:
+            problem = self._receipts.verify(approval_token or "", public_key, tool, args)
+            if problem:
+                return Decision(
+                    False,
+                    f"approval_required: {tool!r} is {policy.effect} and needs a signed "
+                    f"approval receipt ({problem})",
+                    policy=policy,
+                )
+        elif policy.approval_required and not dry_run:
             required = self._approval_token()
             if not required:
                 return Decision(
@@ -362,7 +376,8 @@ class PolicyEngine:
     def describe(self) -> Dict[str, Any]:
         return {
             "writes_enabled": self.writes_enabled(),
-            "approval_configured": bool(self._approval_token()),
+            "approval_configured": bool(self._approval_token()
+                                        or os.getenv("AGENTKIT_APPROVAL_PUBLIC_KEY", "").strip()),
             "granted_scopes": sorted(self.granted_scopes()),
             "tools": self.all_policies(),
             "audit_sink": os.getenv("AGENTKIT_AUDIT_LOG") or None,
