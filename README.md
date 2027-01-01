@@ -62,10 +62,18 @@ pip install -r requirements.txt && cp .env.example .env    # set POSTGRES_URL
 MCP_TRANSPORT=stdio python mcp_server.py
 ```
 
+With Docker, the image serves over SSE and needs a bearer token:
+
+```bash
+docker build -t agentkit .
+docker run -p 8005:8005 --env-file .env -e MCP_AUTH_TOKEN="$(openssl rand -hex 32)" agentkit
+```
+
 > **Honest limitations and trade-offs**
 > - Scopes are process-wide, not per caller.
 > - No prompt-injection detection or output filtering; the guardrails bound what an injection can do.
-> - The approval token is a shared secret.
+> - Signed approval receipts are single-use per server process; the older shared token is still
+>   accepted when no public key is set.
 
 ## About and links
 

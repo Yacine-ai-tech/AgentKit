@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
       - run: docker build -t quickstart .
-      - run: docker run -d --name app -p 8005:8005 -e PORT=8005 --env-file .env quickstart
+      - run: docker run -d --name app -p 8005:8005 -e PORT=8005 --env-file .env -e MCP_AUTH_TOKEN="$(openssl rand -hex 32)" quickstart
       - name: Wait for the health check
         run: |
           for attempt in $(seq 1 60); do
