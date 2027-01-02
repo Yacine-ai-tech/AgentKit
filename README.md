@@ -1,5 +1,7 @@
 # AgentKit — A Governed MCP Tool Server
 
+**[Live demo](https://agentkit.ysiddo-ai-projects.app)** · **[Project page](https://yacineseybousiddo.me/projects/agentkit)** · **[Author](https://yacineseybousiddo.me/about)**
+
 [![CI](https://github.com/Yacine-ai-tech/AgentKit/actions/workflows/ci.yml/badge.svg)](https://github.com/Yacine-ai-tech/AgentKit/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 [![AgentKit MCP server – quality score on Glama](https://glama.ai/mcp/servers/Yacine-ai-tech/AgentKit/badges/score.svg)](https://glama.ai/mcp/servers/Yacine-ai-tech/AgentKit)
